@@ -14,9 +14,10 @@ $HarmonyModPath = Join-Path -Path (Get-Location) -ChildPath $HarmonyMod
 # Iterate through all folders in the current directory
 forEach ($folder in Get-ChildItem -Directory) {
   if ($folder.Name -ne $HarmonyMod) {
-    # 若果文件夹中包含0Harmony.dll
-    # If folder contains 0Harmony.dll
-    if (Test-Path "$($folder.FullName)\0Harmony.dll") {
+    # 递归搜索目录下的所有0Harmony.dll文件
+    # Recursively search for all 0Harmony.dll files in the directory
+    $files = Get-ChildItem -Path $folder.FullName -Recurse -Filter "0Harmony.dll"
+    foreach ($fileInfo in $files) {
       # 从info.ini文件中读取mod名称
       # Read mod name from info.ini file
       $infoFilePath = "$($folder.FullName)\info.ini"
@@ -41,23 +42,23 @@ forEach ($folder in Get-ChildItem -Directory) {
       if ($modDisplayName -ne "") {
         $prefix += "[$modDisplayName] "
       }
+
       # 检查0Harmony.dll是否不是符号链接
       # Check if 0Harmony.dll is not a symlink
-      $fileInfo = Get-Item "$($folder.FullName)\0Harmony.dll"
       if (-not $fileInfo.Attributes.ToString().Contains("ReparsePoint")) {
         # 删除0Harmony.dll
         Write-Host $prefix -NoNewline -ForegroundColor Green
-        Write-Host "Removing 0Harmony.dll from $($folder.Name)"
+        Write-Host "Removing $fileInfo"
         Write-Host $prefix -NoNewline -ForegroundColor Green
-        Remove-Item "$($folder.FullName)\0Harmony.dll" -Force
+        Remove-Item "$fileInfo" -Force
         # 创建指向Harmony mod文件夹的符号链接
         # Create symlink to the Harmony mod folder
-        Write-Host "Creating symbol link $($folder.FullName)\0Harmony.dll"
-        New-Item -ItemType SymbolicLink -Path "$($folder.FullName)\0Harmony.dll" -Target "$HarmonyModPath\0Harmony.dll"
+        Write-Host "Creating symbol link $fileInfo"
+        New-Item -ItemType SymbolicLink -Path "$fileInfo" -Target "$HarmonyModPath\0Harmony.dll"
       }
       else {
         # 已经是符号链接则跳过
-        Write-Host $prefix"0Harmony.dll in $($folder.Name) is already a symlink. Skipping..." -ForegroundColor DarkGray
+        Write-Host $prefix"$fileInfo is already a symlink. Skipping..." -ForegroundColor DarkGray
       }
     }
   }
